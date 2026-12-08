@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>云容器下载控制台</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px 16px 48px;
+    background: #14171c; color: #d8dee7;
+    font: 14px/1.6 -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; }
+  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  h1 { font-size: 20px; margin: 0; color: #fff; }
+  .conn { font-size: 12px; padding: 4px 10px; border-radius: 12px; background: #2a303b; color: #9aa5b5; white-space: nowrap; }
+  .conn.ok { background: #16321f; color: #5fd07a; }
+  .conn.bad { background: #3a1c1c; color: #ff8080; }
+  .card { background: #1d222b; border: 1px solid #2a303b; border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+  .row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+  .row:last-child { margin-bottom: 0; }
+  label { min-width: 64px; color: #9aa5b5; font-size: 13px; }
+  input, select {
+    flex: 1; min-width: 160px; padding: 8px 10px; border-radius: 6px;
+    border: 1px solid #333c4a; background: #14171c; color: #e8edf4; font-size: 13px;
+  }
+  input:focus, select:focus { outline: none; border-color: #4ea1ff; }
+  button {
+    padding: 8px 16px; border-radius: 6px; border: 1px solid #3a6ea8;
+    background: #2d5f9e; color: #fff; font-size: 13px; cursor: pointer;
+  }
+  button:hover { background: #3872b8; }
+  button.mini { padding: 3px 10px; font-size: 12px; border-color: #46536a; background: #2a303b; }
+  button.mini:hover { background: #38414f; }
+  button.mini.danger, button.danger { border-color: #8a3a3a; background: #6e2b2b; }
+  button.mini.danger:hover, button.danger:hover { background: #843434; }
+  button.mini.green { border-color: #2e6e3e; background: #1f5c30; }
+  button.mini.green:hover { background: #277540; }
+  button:disabled { opacity: .5; cursor: default; }
+  .tabs { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; border-bottom: 1px solid #2a303b; padding-bottom: 10px; }
+  .tab {
+    border: 1px solid #333c4a; background: #14171c; color: #9aa5b5;
+    padding: 5px 14px; border-radius: 6px; font-size: 13px;
+  }
+  .tab:hover { background: #1d222b; }
+  .tab.active { background: #2d5f9e; border-color: #3a6ea8; color: #fff; }
+  .tabs .spacer { flex: 1; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: #9aa5b5; font-weight: normal; padding: 6px 8px; border-bottom: 1px solid #2a303b; }
+  td { padding: 8px; border-bottom: 1px solid #232a35; vertical-align: top; word-break: break-all; }
+  tr:last-child td { border-bottom: none; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; white-space: nowrap; }
+  .badge.running { background: #14324a; color: #6db8ff; }
+  .badge.done { background: #16321f; color: #5fd07a; }
+  .badge.error, .badge.canceled { background: #3a1c1c; color: #ff8080; }
+  .empty { color: #6b7686; text-align: center; padding: 20px 0; }
+  .disk { font-size: 12px; color: #9aa5b5; margin-bottom: 8px; }
+  details { margin-top: 4px; }
+  summary { cursor: pointer; color: #ff9a6b; font-size: 12px; }
+  pre { background: #12151a; border: 1px solid #2a303b; padding: 8px; border-radius: 6px; font-size: 12px; white-space: pre-wrap; word-break: break-all; max-height: 160px; overflow: auto; margin: 6px 0 0; }
+  a { color: #4ea1ff; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .hint { font-size: 12px; color: #6b7686; margin-top: 6px; }
+  footer { text-align: center; color: #556070; font-size: 12px; margin-top: 20px; }
+  .opcell { white-space: nowrap; }
+  .sub { color: #6b7686; font-size: 12px; }
+  .urlcell { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; vertical-align: bottom; }
+  .fname { font-weight: bold; color: #e8edf4; }
+  a.fname { color: #4ea1ff; }
+  .ghitem { padding: 10px 8px; border-bottom: 1px solid #232a35; }
+  .ghitem:last-child { border-bottom: none; }
+  .ghtop { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .ghname { font-weight: bold; color: #4ea1ff; cursor: pointer; font-size: 14px; }
+  .ghname:hover { text-decoration: underline; }
+  .ghdesc { color: #9aa5b5; font-size: 12px; margin-top: 2px; }
+  .relhead { margin: 14px 0 4px; padding: 6px 10px; background: #14171c; border: 1px solid #2a303b; border-radius: 6px; font-weight: bold; }
+  .asset { display: flex; align-items: center; gap: 10px; padding: 4px 10px; flex-wrap: wrap; }
+  .asset .an { flex: 1; min-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>云容器下载控制台</h1>
+    <div id="conn" class="conn">未连接</div>
+  </header>
+
+  <div class="card">
+    <div class="row">
+      <label>服务器</label><input id="server" placeholder="https://alpine-latest-3ec2.onrender.com">
+      <label>用户名</label><input id="user" style="flex:0 0 110px">
+      <label>密码</label><input id="pass" type="password" style="flex:0 0 130px">
+      <button id="save">保存并测试连接</button>
+    </div>
+    <div class="row">
+      <label>GH Token</label>
+      <input id="ghtoken" type="password" placeholder="GitHub Token（可选，提升搜索/浏览限速；只读权限即可）">
+    </div>
+    <div class="hint">设置保存在本浏览器（localStorage）。Token 仅经 HTTPS 传给容器转发 GitHub API，不落任何日志。</div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <label>下载地址</label>
+      <input id="url" placeholder="https:// ... 文件直链（GitHub release 直链亦可）">
+    </div>
+    <div class="row">
+      <label>引擎</label>
+      <select id="engine" style="flex:0 0 220px">
+        <option value="curl">curl（稳妥，跟随重定向）</option>
+        <option value="aria2">aria2（16 线程，GitHub 加速）</option>
+      </select>
+      <label>文件名</label>
+      <input id="filename" placeholder="留空自动识别" style="flex:0 0 220px">
+      <button id="go">开始下载</button>
+    </div>
+    <div class="hint">下载完成后文件落在容器 /opt/web/files/，与「网页上传」同目录；点文件名即可从 /files/ 拉回本地。</div>
+  </div>
+
+  <div class="card">
+    <div class="tabs">
+      <button class="tab active" data-tab="gh">GitHub</button>
+      <button class="tab" data-tab="dl">下载</button>
+      <button class="tab" data-tab="trash">回收站 <span id="trashCount" class="sub"></span></button>
+      <button class="tab" data-tab="hist">历史</button>
+      <span class="spacer"></span>
+      <button id="clearTrash" class="mini danger" style="display:none">清空回收站</button>
+    </div>
+
+    <div id="panel-gh">
+      <div class="row">
+        <input id="ghq" placeholder="搜索仓库关键词（如 inotify rfkill），或直接输入 owner/repo 回车">
+        <button id="ghGo">搜索</button>
+      </div>
+      <div id="ghView"><div class="empty">输入关键词搜索 GitHub 仓库；搜索与 Release 浏览都由容器代理，不经过本地慢速网络。</div></div>
+    </div>
+
+    <div id="panel-dl" style="display:none">
+      <div class="disk" id="disk"></div>
+      <table>
+        <thead><tr><th style="width:38%">文件 / 来源</th><th>状态</th><th>大小</th><th style="width:26%">操作</th></tr></thead>
+        <tbody id="tasks"><tr><td colspan="4" class="empty">暂无任务</td></tr></tbody>
+      </table>
+      <div class="hint">文件被移入回收站或删除后，对应的任务行会自动消失（记录保留在「历史」中，可重新下载）。</div>
+    </div>
+
+    <div id="panel-trash" style="display:none">
+      <table>
+        <thead><tr><th style="width:40%">文件</th><th>大小</th><th>移入时间</th><th style="width:20%">操作</th></tr></thead>
+        <tbody id="trashList"><tr><td colspan="4" class="empty">回收站是空的</td></tr></tbody>
+      </table>
+      <div class="hint">回收站目录：容器 /opt/web/files/trash/。删除为永久删除，不可恢复。</div>
+    </div>
+
+    <div id="panel-hist" style="display:none">
+      <table>
+        <thead><tr><th style="width:22%">文件</th><th>状态</th><th>大小</th><th>完成时间</th><th style="width:26%">下载地址 / 操作</th></tr></thead>
+        <tbody id="histList"><tr><td colspan="5" class="empty">暂无历史记录</td></tr></tbody>
+      </table>
+      <div class="hint">历史保存在容器 /opt/web/history.json（运行期间持久；容器重建后清零），最多保留 500 条。</div>
+    </div>
+  </div>
+
+  <footer>页面保持打开时每 2 秒轮询容器状态（同时为实例保活）；选中文字时自动暂停刷新，点空白处恢复。</footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var DEFAULT = {
+    server: 'https://alpine-latest-3ec2.onrender.com',
+    user: 'dav',
+    pass: 'dav2026',
+    ghToken: ''
+  };
+  var cfg;
+  try { cfg = JSON.parse(localStorage.getItem('dlcfg') || '{}'); } catch (e) { cfg = {}; }
+  cfg = Object.assign({}, DEFAULT, cfg);
+
+  var el = function (id) { return document.getElementById(id); };
+  el('server').value = cfg.server;
+  el('user').value = cfg.user;
+  el('pass').value = cfg.pass;
+  el('ghtoken').value = cfg.ghToken || '';
+
+  function saveCfg() {
+    cfg.server = el('server').value.trim().replace(/\/+$/, '') || DEFAULT.server;
+    cfg.user = el('user').value.trim() || DEFAULT.user;
+    cfg.pass = el('pass').value;
+    cfg.ghToken = el('ghtoken').value.trim();
+    localStorage.setItem('dlcfg', JSON.stringify(cfg));
+  }
+
+  function auth() {
+    return 'Basic ' + btoa(unescape(encodeURIComponent(cfg.user + ':' + cfg.pass)));
+  }
+
+  function api(path, opts) {
+    opts = opts || {};
+    opts.headers = Object.assign({ 'Authorization': auth() }, opts.headers || {});
+    if (path.indexOf('/api/gh/') === 0 && cfg.ghToken) {
+      opts.headers['X-GH-Token'] = cfg.ghToken;
+    }
+    opts.cache = 'no-store';
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { ctrl.abort(); }, 30000);
+    opts.signal = ctrl.signal;
+    return fetch(cfg.server + path, opts).finally(function () { clearTimeout(timer); });
+  }
+
+  function fmtSize(n) {
+    if (!n && n !== 0) return '-';
+    if (n < 1024) return n + ' B';
+    if (n < 1048576) return (n / 1024).toFixed(1) + ' KB';
+    if (n < 1073741824) return (n / 1048576).toFixed(1) + ' MB';
+    return (n / 1073741824).toFixed(2) + ' GB';
+  }
+
+  function fmtTime(ts) {
+    if (!ts) return '-';
+    var d = new Date(ts * 1000);
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' +
+           p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function jsArg(s) { return esc(JSON.stringify(String(s))); }
+
+  function setConn(text, cls) {
+    var c = el('conn');
+    c.textContent = text;
+    c.className = 'conn' + (cls ? ' ' + cls : '');
+  }
+
+  var S = null;          // 最近一次 /api/status 数据
+  var lastSig = '';      // 上次渲染的数据签名（无变化则不重绘）
+  var mouseDown = false; // 鼠标按住（可能正在拖选）
+  var failCount = 0;
+  var busy = false;
+
+  document.addEventListener('mousedown', function () { mouseDown = true; }, true);
+  document.addEventListener('mouseup', function () { mouseDown = false; }, true);
+
+  function userSelecting() {
+    var sel = null;
+    try { sel = window.getSelection(); } catch (e) { sel = null; }
+    return !!(mouseDown || (sel && sel.type === 'Range' && String(sel).length > 0));
+  }
+
+  function fileSet(list) {
+    var s = {};
+    (list || []).forEach(function (f) { s[f.name] = f; });
+    return s;
+  }
+
+  function fileOp(body, doneMsg) {
+    saveCfg();
+    api('/api/file-op', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(body)
+    }).then(function (r) { return r.json(); }).then(function (d) {
+      if (!d.ok) alert('操作失败：' + (d.error || '未知错误'));
+      else if (doneMsg) console.log(doneMsg);
+      poll();
+    }).catch(function () { alert('操作失败：连不上容器'); });
+  }
+
+  window.trashFile = function (name) {
+    if (!confirm('确定将「' + name + '」移入回收站？')) return;
+    fileOp({ action: 'trash', name: name });
+  };
+  window.deleteFile = function (name) {
+    if (!confirm('确定永久删除「' + name + '」？此操作不可恢复！')) return;
+    fileOp({ action: 'delete', name: name });
+  };
+  window.trashDelete = function (name) {
+    if (!confirm('确定永久删除回收站中的「' + name + '」？此操作不可恢复！')) return;
+    fileOp({ action: 'trash-delete', name: name });
+  };
+  window.clearTrash = function () {
+    var n = (S && S.trash) ? S.trash.length : 0;
+    if (!n) return;
+    if (!confirm('确定清空回收站全部 ' + n + ' 个文件？此操作不可恢复！')) return;
+    fileOp({ action: 'trash-clear' });
+  };
+  window.cancelTask = function (id) {
+    saveCfg();
+    api('/api/cancel', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ id: id })
+    }).then(function () { poll(); }).catch(function () {});
+  };
+  window.retryTask = function (id) {
+    var t = ((S && S.tasks) || []).filter(function (x) { return x.id === id; })[0];
+    if (t) submit(t.url, t.engine, '');
+  };
+  window.redownload = function (hid) {
+    var h = ((S && S.history) || []).filter(function (x) { return x.hid === hid; })[0];
+    if (h) submit(h.url, h.engine, '');
+  };
+
+  function badgeHtml(status) {
+    var name = { running: '下载中', done: '完成', error: '失败', canceled: '已取消' }[status] || status;
+    return '<span class="badge ' + esc(status) + '">' + name + '</span>';
+  }
+
+  function renderTasks() {
+    var tb = el('tasks');
+    var tasks = (S && S.tasks) || [];
+    var fs = fileSet(S && S.files);
+    if (!tasks.length) { tb.innerHTML = '<tr><td colspan="4" class="empty">暂无任务</td></tr>'; return; }
+    var html = '';
+    tasks.forEach(function (t) {
+      var inFiles = !!fs[t.filename];
+      var nameHtml;
+      if (inFiles) {
+        nameHtml = '<a class="fname" href="' + esc(cfg.server) + '/files/' + encodeURIComponent(t.filename) +
+                   '" target="_blank" title="点击下载">' + esc(t.filename) + '</a>';
+      } else {
+        nameHtml = '<span class="fname">' + esc(t.filename) + '</span>';
+      }
+      var errBlock = '';
+      if (t.err) {
+        errBlock = '<details><summary>错误详情</summary><pre>' + esc(t.err) + '</pre></details>';
+      }
+      var ops = '';
+      if (t.status === 'running') {
+        ops = '<button class="mini danger" onclick="cancelTask(' + jsArg(t.id) + ')">取消</button>';
+      } else {
+        if (t.status === 'error' || t.status === 'canceled') {
+          ops += '<button class="mini" onclick="retryTask(' + jsArg(t.id) + ')">重试</button> ';
+        }
+        if (inFiles) {
+          ops += '<button class="mini green" onclick="trashFile(' + jsArg(t.filename) + ')">移入回收站</button> ' +
+                 '<button class="mini danger" onclick="deleteFile(' + jsArg(t.filename) + ')">删除</button>';
+        }
+      }
+      html += '<tr>' +
+        '<td>' + nameHtml + '<br><span class="sub">' + esc(t.engine) + ' · ' + esc(t.url) + '</span>' + errBlock + '</td>' +
+        '<td>' + badgeHtml(t.status) + '</td>' +
+        '<td>' + fmtSize(t.size) + '</td>' +
+        '<td class="opcell">' + (ops || '-') + '</td>' +
+        '</tr>';
+    });
+    tb.innerHTML = html;
+  }
+
+  function renderTrash() {
+    var tb = el('trashList');
+    var list = (S && S.trash) || [];
+    el('trashCount').textContent = list.length ? '(' + list.length + ')' : '';
+    el('clearTrash').style.display = list.length ? '' : 'none';
+    if (!list.length) { tb.innerHTML = '<tr><td colspan="4" class="empty">回收站是空的</td></tr>'; return; }
+    var html = '';
+    list.forEach(function (f) {
+      html += '<tr>' +
+        '<td><span class="fname">' + esc(f.name) + '</span></td>' +
+        '<td>' + fmtSize(f.size) + '</td>' +
+        '<td class="sub">' + fmtTime(f.mtime) + '</td>' +
+        '<td class="opcell"><button class="mini danger" onclick="trashDelete(' + jsArg(f.name) + ')">删除</button></td>' +
+        '</tr>';
+    });
+    tb.innerHTML = html;
+  }
+
+  function renderHistory() {
+    var tb = el('histList');
+    var list = (S && S.history) || [];
+    if (!list.length) { tb.innerHTML = '<tr><td colspan="5" class="empty">暂无历史记录</td></tr>'; return; }
+    var html = '';
+    list.forEach(function (h) {
+      html += '<tr>' +
+        '<td><span class="fname">' + esc(h.filename) + '</span></td>' +
+        '<td>' + badgeHtml(h.status) + '</td>' +
+        '<td>' + fmtSize(h.size) + '</td>' +
+        '<td class="sub">' + fmtTime(h.ended) + '</td>' +
+        '<td><span class="sub urlcell" title="' + esc(h.url) + '">' + esc(h.url) + '</span><br>' +
+        '<button class="mini" onclick="redownload(' + jsArg(h.hid) + ')">重新下载</button></td>' +
+        '</tr>';
+    });
+    tb.innerHTML = html;
+  }
+
+  function renderAll() {
+    if (!S) return;
+    if (userSelecting()) return;   // 用户正在选择文字：推迟渲染，不打断复制
+    var sig = JSON.stringify([S.tasks, S.files, S.trash, S.history, S.disk]);
+    if (sig === lastSig) return;   // 数据无变化：不重绘，保留选区与展开状态
+    lastSig = sig;
+    var du = S.disk;
+    el('disk').textContent = '容器磁盘：共 ' + du.total_mb + ' MB，剩余 ' + du.free_mb + ' MB（非持久存储，重建即清空）';
+    renderTasks();
+    renderTrash();
+    renderHistory();
+  }
+
+  function poll() {
+    if (busy) return;
+    busy = true;
+    api('/api/status').then(function (r) {
+      if (r.status === 401) { setConn('认证失败：检查用户名/密码', 'bad'); return null; }
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (d) {
+      if (!d) return;
+      failCount = 0;
+      S = d;
+      setConn('已连接 · 磁盘剩余 ' + d.disk.free_mb + ' MB', 'ok');
+      renderAll();
+    }).catch(function () {
+      failCount++;
+      if (failCount >= 2) setConn('连接失败（容器可能休眠，冷启动约 30-60 秒，自动重试中…）', 'bad');
+    }).finally(function () { busy = false; });
+  }
+
+  function submit(url, engine, filename) {
+    if (!url) { alert('请输入下载地址'); return; }
+    saveCfg();
+    var btn = el('go');
+    btn.disabled = true; btn.textContent = '提交中…';
+    api('/api/download', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ url: url, engine: engine, filename: filename })
+    }).then(function (r) {
+      return r.json().then(function (d) { d._http = r.status; return d; });
+    }).then(function (d) {
+      if (!d.ok) alert('提交失败：' + (d.error || ('HTTP ' + d._http)));
+      el('url').value = ''; el('filename').value = '';
+      poll();
+    }).catch(function () {
+      alert('提交失败：连不上容器（可能休眠中或 /api/ 尚未部署）');
+    }).finally(function () {
+      btn.disabled = false; btn.textContent = '开始下载';
+    });
+  }
+
+  /* ---------- GitHub 标签页（容器代理搜索 / Release 浏览） ---------- */
+
+  var ghView = el('ghView');
+  var ghQuery = '';
+  var ghPage = 1;
+
+  function ghBusy(on, text) {
+    if (on) ghView.innerHTML = '<div class="empty">' + esc(text || '请求中（经容器代理访问 GitHub）…') + '</div>';
+  }
+
+  window.ghOpenReleases = function (repo) { ghReleases(repo); };
+
+  window.ghSearch = function (q, page) {
+    saveCfg();
+    ghQuery = q; ghPage = page || 1;
+    ghBusy(true);
+    api('/api/gh/search?q=' + encodeURIComponent(q) + '&page=' + ghPage)
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d.ok) { ghView.innerHTML = '<div class="empty">' + esc(d.error || '搜索失败') + '</div>'; return; }
+        if (!d.items.length) { ghView.innerHTML = '<div class="empty">没有匹配的仓库</div>'; return; }
+        var html = '<div class="sub" style="padding:2px 8px 8px">共约 ' + d.total.toLocaleString() + ' 个仓库，第 ' + d.page + ' 页</div>';
+        d.items.forEach(function (it) {
+          html += '<div class="ghitem">' +
+            '<div class="ghtop">' +
+              '<span class="ghname" onclick="ghOpenReleases(' + jsArg(it.full_name) + ')" title="查看 Release 附件">' + esc(it.full_name) + '</span>' +
+              '<span class="sub">★ ' + it.stars.toLocaleString() + '</span>' +
+              '<span class="sub">' + esc(it.updated) + '</span>' +
+              '<button class="mini" onclick="ghOpenReleases(' + jsArg(it.full_name) + ')">Releases</button>' +
+            '</div>' +
+            '<div class="ghdesc">' + esc(it.description) + '</div>' +
+          '</div>';
+        });
+        html += '<div style="text-align:center;padding:10px 0 2px">';
+        if (ghPage > 1) html += '<button class="mini" onclick="ghSearchPage(-1)">上一页</button> ';
+        if (d.items.length >= 20) html += '<button class="mini" onclick="ghSearchPage(1)">下一页</button>';
+        html += '</div>';
+        ghView.innerHTML = html;
+      })
+      .catch(function () { ghView.innerHTML = '<div class="empty">搜索失败：连不上容器</div>'; });
+  };
+
+  window.ghSearchPage = function (delta) {
+    ghSearch(ghQuery, Math.max(1, ghPage + delta));
+  };
+
+  window.ghBack = function () { if (ghQuery) ghSearch(ghQuery, ghPage); };
+
+  window.ghDownload = function (url) {
+    saveCfg();
+    submit(url, el('engine').value, '');
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) {
+      if (b.getAttribute('data-tab') === 'dl') b.click();
+    });
+  };
+
+  function ghReleases(repo) {
+    saveCfg();
+    ghBusy(true, '正在读取 ' + repo + ' 的 Release 列表…');
+    api('/api/gh/releases?repo=' + encodeURIComponent(repo))
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d.ok) { ghView.innerHTML = '<div class="empty">' + esc(d.error || '读取失败') + '</div>'; return; }
+        var html = '<div style="padding:2px 0 8px"><button class="mini" onclick="ghBack()">← 返回搜索结果</button></div>';
+        if (!d.releases.length) {
+          html += '<div class="empty">该仓库没有 Release 附件</div>';
+        }
+        d.releases.forEach(function (rel) {
+          html += '<div class="relhead">' + esc(rel.name || rel.tag) +
+                  ' <span class="sub" style="font-weight:normal">' + esc(rel.published) + '</span></div>';
+          if (!rel.assets.length) {
+            html += '<div class="ghdesc" style="padding:0 10px">（此版本无附件）</div>';
+          }
+          rel.assets.forEach(function (a) {
+            html += '<div class="asset">' +
+              '<span class="an" title="' + esc(a.url) + '">' + esc(a.name) + '</span>' +
+              '<span class="sub">' + fmtSize(a.size) + '</span>' +
+              '<button class="mini green" onclick="ghDownload(' + jsArg(a.url) + ')">下载</button>' +
+            '</div>';
+          });
+        });
+        ghView.innerHTML = html;
+      })
+      .catch(function () { ghView.innerHTML = '<div class="empty">读取失败：连不上容器</div>'; });
+  }
+
+  el('ghGo').addEventListener('click', function () {
+    var q = el('ghq').value.trim();
+    if (!q) return;
+    if (/^[\w.-]+\/[\w.-]+$/.test(q)) { ghReleases(q); return; }
+    ghSearch(q, 1);
+  });
+  el('ghq').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') el('ghGo').click();
+  });
+
+  /* ---------- 标签切换 / 事件绑定 ---------- */
+
+  Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (btn) {
+    btn.addEventListener('click', function () {
+      Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      ['gh', 'dl', 'trash', 'hist'].forEach(function (k) {
+        el('panel-' + k).style.display = (k === btn.getAttribute('data-tab')) ? '' : 'none';
+      });
+    });
+  });
+
+  el('save').addEventListener('click', function () { saveCfg(); failCount = 0; poll(); });
+  el('go').addEventListener('click', function () {
+    submit(el('url').value.trim(), el('engine').value, el('filename').value.trim());
+  });
+  el('url').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') el('go').click();
+  });
+  el('clearTrash').addEventListener('click', function () { window.clearTrash(); });
+
+  poll();
+  setInterval(poll, 2000);
+})();
+</script>
+</body>
+</html>
