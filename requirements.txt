@@ -1,0 +1,1 @@
+# SnapDeploy bridge v2.7 - pure Python standard library, no third-party deps
